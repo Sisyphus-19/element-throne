@@ -6,7 +6,8 @@ import { bindInput } from './input.js';
 import { render } from './render.js';
 import { stageShot } from './shots.js';
 import {
-  advance, matchWinner, newMatch, nextGame, playCard, redrawHand, startMatch,
+  advance, confirmMulligan, matchWinner, newMatch, nextGame, playCard,
+  startMatch, toggleMulligan,
 } from './state.js';
 
 const params = new URLSearchParams(location.search);
@@ -72,7 +73,7 @@ const handlers = {
     show();
   },
   focus(index, redraw) {
-    if (match.screen !== 'table' || match.phase !== 'pick') return;
+    if (match.screen !== 'table' || (match.phase !== 'pick' && match.phase !== 'mulligan')) return;
     if (index < 0 || index >= match.handYou.length) return;
     if (match.focusIndex !== index) {
       match.focusIndex = index;
@@ -88,8 +89,23 @@ const handlers = {
   },
   confirm() {
     if (match.screen === 'title' || match.screen === 'end') handlers.start();
+    else if (match.phase === 'mulligan') handlers.mulliganConfirm();
     else if (match.phase === 'pick') handlers.play(match.focusIndex);
     else handlers.next();
+  },
+  toggle(index) {
+    if (match.screen !== 'table') return;
+    if (match.phase === 'mulligan') {
+      if (toggleMulligan(match, index)) { sfx.play(); show(); }
+    } else if (match.phase === 'pick') {
+      handlers.play(index);
+    }
+  },
+  mulliganConfirm() {
+    if (match.screen === 'table' && confirmMulligan(match)) {
+      sfx.deal();
+      show();
+    }
   },
   play(index) {
     if (match.screen !== 'table' || match.phase !== 'pick') return;
@@ -118,10 +134,7 @@ const handlers = {
     }
   },
   redraw() {
-    if (match.screen === 'table' && redrawHand(match)) {
-      sfx.deal();
-      show();
-    }
+    handlers.mulliganConfirm();
   },
   mute() {
     match.message = toggleMute() ? '已静音（M 恢复）' : '声音已开';

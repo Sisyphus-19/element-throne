@@ -1,16 +1,17 @@
 // Mouse and keyboard input: click a card to play it, or use
-// 1-5 to focus, Enter to confirm, R to redraw, M to mute, T for title.
+// 1-5 to focus, Enter to confirm, R to confirm the mulligan, M mute, T title.
+// Clicking a card plays it, or marks it for the opening swap.
 
 export function bindInput(handlers) {
   document.addEventListener('click', (event) => {
     const card = event.target.closest('#your-hand .card[data-index]');
-    if (card) { handlers.play(Number(card.dataset.index)); return; }
+    if (card) { handlers.toggle(Number(card.dataset.index)); return; }
     const diff = event.target.closest('[data-diff]');
     if (diff) { handlers.difficulty(diff.dataset.diff); return; }
     if (event.target.closest('#start-btn')) handlers.start();
     else if (event.target.closest('#again-btn')) handlers.start();
     else if (event.target.closest('#next-btn')) handlers.next();
-    else if (event.target.closest('#redraw-btn')) handlers.redraw();
+    else if (event.target.closest('#mulligan-btn')) handlers.mulliganConfirm();
   });
 
   document.addEventListener('mousemove', (event) => {

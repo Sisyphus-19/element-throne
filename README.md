@@ -15,9 +15,16 @@ Fire beats grass, grass beats water, water beats fire. A countering card's value
 - Higher effective value wins the round point; winning two rounds in a row earns a combo bonus point.
 - Special cards (at most one per hand): **Throne** 10 with no element, **Invert** 3 reversing the
   counter ring for one round, **Shield** 2 denying the opponent's point when it loses.
-- You may redraw your hand once per match. The Throne Warden AI tries to counter the element you
-  played last round — the table tells you so, so you can bait and switch.
-- Mouse: click a card. Keyboard: `1`–`5` focus, `Enter` confirm, `R` redraw, `M` mute, `T` title.
+- Counterplay, not blind luck: each game opens with a **mulligan** (swap up to 2 cards), the
+  **lead alternates every round** — the leader shows a card first and the responder answers with
+  full information — and the Warden's hand shows its **elements with values hidden**, so you can
+  count its counters before ordering your plays. Lead cheap to bait a big answer, or press the
+  element it cannot counter.
+- The Throne Warden AI counts too: leading, it baits with cheap cards or pressures the element you
+  hold fewest counters to; responding, it answers with the cheapest winning card and refuses to
+  spend a big card killing your bait.
+- Mouse: click a card (in the mulligan, click to mark a swap). Keyboard: `1`–`5` focus,
+  `Enter` confirm, `R` confirm mulligan, `M` mute, `T` title.
 - Three difficulties, synthesized sound, particles and card animations — all from files in `game/`.
 
 ## Run it
@@ -36,7 +43,7 @@ Entry program (Node 22): `main.ts` copies `game/` and `screenshots/` to `/output
 - `game/index.html` — page shell and styles
 - `game/src/cards.js` — elements, specials, dealing, suit art
 - `game/src/rules.js` — counter ring, round resolution, readable AI
-- `game/src/state.js` — match state machine (games, rounds, streaks, redraw)
+- `game/src/state.js` — match state machine (mulligan, alternating lead, games, rounds, streaks)
 - `game/src/render.js` — title, table, win and loss screens
 - `game/src/effects.js` — synthesized sound and particles
 - `game/src/input.js` — mouse and keyboard

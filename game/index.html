@@ -144,6 +144,14 @@
   .card.winner { box-shadow: 0 0 0 5px #ffd166, 0 0 46px rgba(255, 190, 60, .95), 0 18px 34px rgba(0,0,0,.55); transform: scale(1.07); }
   .card.loser { filter: saturate(.3) brightness(.6); transform: scale(.95) rotate(-2deg); }
 
+
+  .card.foe-open { width: 92px; height: 118px; }
+  .card.foe-open .num { font-size: 34px; }
+  .card.foe-open .art { inset: 26px 6px 40px; }
+  .card.foe-open .art svg { width: 56px; height: 56px; }
+  .card.foe-open .name { font-size: 14px; padding: 5px 2px 6px; }
+  .card.selected.swap { transform: translateY(-26px) rotate(-3deg); box-shadow: 0 0 0 5px #ff5c7a, 0 0 38px rgba(255,92,122,.8), 0 22px 36px rgba(0,0,0,.6); filter: saturate(.55); }
+  .card.selected.swap::after { content: "换"; position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; background: #ff5c7a; color: #fff; font-size: 18px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
   #arena { display: flex; align-items: center; justify-content: center; gap: 34px; margin-top: 6px; min-height: 196px; }
   .slot { width: 128px; height: 178px; border-radius: 18px; border: 3px dashed rgba(207, 214, 255, .35); display: flex; align-items: center; justify-content: center; }
   .slot .card { width: 122px; height: 170px; }

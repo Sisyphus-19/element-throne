@@ -3,8 +3,8 @@
 // told apart by colour and shape, never by text alone.
 
 import { ELEMENTS, suitSvg } from './cards.js';
-import { aiHint, bannerFor } from './rules.js';
-import { GAMES_TO_WIN, matchWinner } from './state.js';
+import { bannerFor, previewFor } from './rules.js';
+import { GAMES_TO_WIN, MULLIGAN_MAX, matchWinner } from './state.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,6 +22,20 @@ function cardHtml(card, opts = {}) {
     <span class="art">${suitSvg(card)}</span>
     ${key}
     <span class="name">${title}<small>${card.en}</small></span>
+  </div>`;
+}
+
+/** The warden's hand is open information: element (or special kind) shows,
+ *  the value stays hidden, so you can count its counters before ordering. */
+function foeCardHtml(card) {
+  const cls = card.kind === 'element' ? card.element : 'special';
+  const title = card.kind === 'element'
+    ? ELEMENTS[card.element].name
+    : card.element ? `${card.name} · ${ELEMENTS[card.element].name}` : card.name;
+  return `<div class="card foe-open ${cls}" aria-label="守卫者的${title}，点数未知">
+    <span class="num">?</span>
+    <span class="art">${suitSvg(card)}</span>
+    <span class="name">${title}<small>点数未知</small></span>
   </div>`;
 }
 
@@ -44,13 +58,13 @@ export function renderTitle(match) {
     <div class="subtitle">ELEMENT THRONE</div>
     <div class="ring">${ring}<span class="beats">— 克 → 火</span></div>
     <p class="tagline">火克草 · 草克水 · 水克火 — <b>克制时点数 ×2</b>，五局三胜登上王座<br>
-    每局 5 张手牌打 5 回合，王座牌、逆转牌、护盾牌随时翻盘；连赢两回合还有连击奖励分</p>
+    每局先换最多 2 张牌，先后手轮流亮牌 — 先手钓鱼、后手算牌；对手元素公开、点数隐藏，数清克制再排顺序</p>
     <div class="diffrow" role="group" aria-label="难度">
       ${[['easy', '简单 EASY'], ['normal', '普通 NORMAL'], ['hard', '困难 HARD']].map(([id, label]) =>
         `<button class="diff ${match.difficulty === id ? 'sel' : ''}" data-diff="${id}">${label}</button>`).join('')}
     </div>
     <button class="bigbtn" id="start-btn">开始对决</button>
-    <p class="keys">鼠标点牌出战 · 键盘 <b>1</b>–<b>5</b> 选牌 <b>Enter</b> 确认 · <b>R</b> 重抽手牌（每场一次）· <b>M</b> 静音</p>`;
+    <p class="keys">鼠标点牌出战 · 键盘 <b>1</b>–<b>5</b> 选牌 <b>Enter</b> 确认 · <b>R</b> 确认换牌· <b>M</b> 静音</p>`;
 }
 
 export function renderTable(match) {
@@ -64,12 +78,12 @@ export function renderTable(match) {
     : '平局 · 各不得分';
   const x2 = result && (result.myCounter || result.foeCounter) ? '<span class="x2">×2</span>' : '';
 
-  const foeHand = match.handFoe.map(() => '<div class="card back" aria-label="守卫者的手牌"></div>').join('')
+  const foeHand = match.handFoe.map((card) => foeCardHtml(card)).join('')
     || '<div class="hint" style="color:#9aa3cf;font-weight:800">守卫者已出完手牌</div>';
   const yourHand = match.handYou.map((card, i) => cardHtml(card, {
     index: i,
-    key: match.phase === 'pick' ? i + 1 : '',
-    extra: `${match.phase === 'pick' ? 'playable' : ''} ${i === match.focusIndex && match.phase === 'pick' ? 'focused' : ''} dealt`,
+    key: (match.phase === 'pick' || match.phase === 'mulligan') ? i + 1 : '',
+    extra: `${(match.phase === 'pick' || match.phase === 'mulligan') ? 'playable' : ''} ${i === match.focusIndex && (match.phase === 'pick' || match.phase === 'mulligan') ? 'focused' : ''} ${match.mulliganSel.includes(i) ? 'selected swap' : ''} dealt`,
   })).join('');
 
   const slotYou = match.playedYou
@@ -81,7 +95,14 @@ export function renderTable(match) {
 
   const history = match.history.map((h) =>
     `<span class="hchip ${h.kind}">${h.label}</span>`).join('');
-  const canRedraw = !match.redrawUsed && match.phase === 'pick' && match.roundIndex === 0;
+  const inMulligan = match.phase === 'mulligan';
+  const responding = match.phase === 'pick' && match.leader === 'foe' && match.playedFoe;
+  const preview = responding ? previewFor(match.handYou[match.focusIndex], match.playedFoe) : '';
+  const leadText = inMulligan
+    ? `换牌阶段 · 已选 ${match.mulliganSel.length}/${MULLIGAN_MAX} 张`
+    : match.phase === 'pick'
+      ? (match.leader === 'you' ? '你先手 · 守卫者后手算牌' : '守卫者先手 · 你后手应对')
+      : '';
 
   $('table').innerHTML = `
     <div class="topbar">
@@ -106,7 +127,7 @@ export function renderTable(match) {
       <div id="versus">
         <div id="banner">${result
           ? `<span>${banner} ${x2}</span><span class="sub">${result.myValue} 点 vs ${result.foeValue} 点 — ${verdict}</span>`
-          : `<span>出牌对决</span><span class="sub">${aiHint(match.yourLastElement)}</span>`}
+          : `<span>${inMulligan ? '换牌阶段' : match.leader === 'you' ? '你先手亮牌' : '守卫者先手亮牌'}</span><span class="sub">${preview || leadText}</span>`}
         </div>
         <div class="roundscore">本局小分&nbsp; 你 <b>${match.pointsYou}</b> : <b>${match.pointsFoe}</b> 守卫者</div>
         <div id="history">${history}</div>
@@ -115,10 +136,10 @@ export function renderTable(match) {
     </div>
     <div class="hand" id="your-hand">${yourHand}</div>
     <div class="controls">
-      <button class="ctl" id="redraw-btn" ${canRedraw ? '' : 'disabled'}>重抽手牌 R${match.redrawUsed ? '（已用）' : ''}</button>
+      <button class="ctl" id="mulligan-btn" ${inMulligan ? '' : 'disabled'}>确认换牌 R（${match.mulliganSel.length}/${MULLIGAN_MAX}）</button>
       <span id="prompt">${match.message}</span>
-      <button class="ctl gold" id="next-btn" ${match.phase === 'pick' ? 'disabled' : ''}>${
-        match.phase === 'gameover' ? '下一局 →' : match.phase === 'reveal' ? '继续 →' : '选牌出战'}</button>
+      <button class="ctl gold" id="next-btn" ${(match.phase === 'pick' || inMulligan) ? 'disabled' : ''}>${
+        match.phase === 'gameover' ? '下一局 →' : match.phase === 'reveal' ? '继续 →' : inMulligan ? '点牌换掉' : '选牌出战'}</button>
     </div>`;
 }
 
@@ -136,9 +157,10 @@ export function renderEnd(match) {
       <span style="font-size:19px;font-weight:900;color:#ffd166">火克草 · 草克水 · 水克火 ×2</span>
       <span class="pips">${pips(match.gamesFoe)}</span>
     </div>
+    ${match.gameHistory?.length ? `<p class="story">逐局小分 ${match.gameHistory.join(' · ')}</p>` : ''}
     <p class="story">${won
       ? `克制命中 ${match.stats.counters} 次 · 特殊牌 ${match.stats.specials} 张 · 连击 ${match.stats.combos} 次 — 王座是你的了`
-      : '守卫者守住了王座。看清他的克制习惯，换个元素再战一场'}</p>
+      : '守卫者守住了王座。数清他的元素、别咬低牌的钩，再战一场'}</p>
     <button class="bigbtn" id="again-btn">再来一场</button>
     <p class="keys">按 <b>Enter</b> 再来一场 · <b>T</b> 回标题画面</p>`;
 }
